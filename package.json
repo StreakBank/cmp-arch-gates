@@ -1,0 +1,40 @@
+{
+  "name": "cmp-arch-gates",
+  "version": "0.1.0",
+  "description": "Deterministic architecture gates for KMP / Compose Multiplatform codebases: a layered-module-DAG + boundary/visibility linter, run in CI or locally. Project-agnostic CORE; per-project CONFIG in the consuming repo's .arch-gates/.",
+  "type": "module",
+  "bin": {
+    "cmp-arch-gates": "bin/cmp-arch-gates.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "schema/",
+    "README.md"
+  ],
+  "keywords": [
+    "kmp",
+    "compose-multiplatform",
+    "architecture",
+    "lint",
+    "module-graph",
+    "layered-dag",
+    "ci"
+  ],
+  "license": "MIT",
+  "author": "StreakBank",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StreakBank/cmp-arch-gates.git"
+  },
+  "homepage": "https://github.com/StreakBank/cmp-arch-gates#readme",
+  "bugs": {
+    "url": "https://github.com/StreakBank/cmp-arch-gates/issues"
+  }
+}

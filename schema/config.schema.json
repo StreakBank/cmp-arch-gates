@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/StreakBank/cmp-arch-gates/main/schema/config.schema.json",
+  "title": "cmp-arch-gates project config",
+  "description": "Per-project facts for the architecture gates. Lives in the consuming repo at .arch-gates/config.json. The gate CORE hardcodes none of these.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "transportModules": {
+      "type": "array",
+      "description": "Gradle module notations that must never be api()-exported (only implementation()). e.g. [\":core:network\"].",
+      "items": { "type": "string", "pattern": "^:" }
+    },
+    "dataApiBannedImports": {
+      "type": "array",
+      "description": "Import prefixes banned inside */data/api source. Default: [\"io.ktor\", \"kotlinx.serialization\"].",
+      "items": { "type": "string" }
+    },
+    "crossOwnerDataApiAllowlist": {
+      "type": "array",
+      "description": "Deliberate cross-owner data:api api() re-exports permitted by this project.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["owner", "dep"],
+        "properties": {
+          "owner": {
+            "type": "string",
+            "description": "Owning module path, e.g. \"catalog/data/api\"."
+          },
+          "dep": {
+            "type": "string",
+            "description": "Re-exported data:api gradle notation, e.g. \":pricing:data:api\".",
+            "pattern": "^:"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why this edge is allowed (cite the field + rule that forces it)."
+          }
+        }
+      }
+    },
+    "docsRef": {
+      "type": ["string", "null"],
+      "description": "Optional project doc pointer appended to failure output."
+    },
+    "dataSourceTypeSuffixes": {
+      "type": "array",
+      "description": "Type-name suffixes that identify a data-source for the visibility gate. Default: [\"RemoteDataSource\", \"LocalDataSource\"].",
+      "items": { "type": "string" }
+    },
+    "dataApiDir": {
+      "type": "string",
+      "description": "Relative directory segment for the data-api layer (no leading/trailing slash). Default: \"data/api\"."
+    },
+    "dataImplDir": {
+      "type": "string",
+      "description": "Relative directory segment for the data-impl layer. Default: \"data/impl\"."
+    },
+    "layerRules": {
+      "type": "array",
+      "description": "Ordered rules mapping a Gradle module notation to a canonical layer (core|feature|data-api|data-impl|domain|fixtures). First match wins. Default = suffix-style; override for prefix-style repos (e.g. :feature:home).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["layer"],
+        "properties": {
+          "layer": {
+            "type": "string",
+            "enum": ["core", "feature", "data-api", "data-impl", "domain", "fixtures", "other"]
+          },
+          "prefix": { "type": "string", "description": "Match when the notation starts with this, e.g. \":core:\"." },
+          "suffix": { "type": "string", "description": "Match when the notation ends with this, e.g. \":feature\"." },
+          "regex": { "type": "string", "description": "Match when the notation matches this RegExp." }
+        }
+      }
+    }
+  }
+}
