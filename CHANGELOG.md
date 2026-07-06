@@ -3,6 +3,31 @@
 All notable changes to `cmp-arch-gates` are recorded here. Versioning is semver;
 the changelog is the load-bearing artifact (the CLI does not enforce semver).
 
+## 0.3.0
+
+One additive gate from a CMP presentation-integrity audit. Generic; every project
+fact stays in the consumer's `.arch-gates/config.json`. Purely additive — existing
+consumers are unaffected until they opt in (semver-minor).
+
+### Added
+
+- **New gate `transport-free-presentation`** — presentation modules must consume
+  errors (and any wire concern) as a *domain* type; transport→domain translation
+  happens once at the data boundary, behind the repository contract. The gate
+  enforces two layers: (1) **Gradle** — no presentation module declares a
+  `project(…)` dependency, in *any* configuration (not just `api()`), on a
+  configured `transportModules` entry; (2) **source** — no `.kt` under a
+  presentation module's `src/` (every source set, tests included — tests must build
+  domain errors too) imports a banned transport package. Config-driven via a new
+  optional `transportFreePresentation` block (`{ bannedImportPrefixes:[…],
+  presentationModules?:[…] }`). `bannedImportPrefixes` is required within the block
+  (a package prefix can't be derived from a module path); `presentationModules`
+  defaults to every module whose notation ends in `:feature` (covers `:core:feature`)
+  and accepts `*` wildcards. Absent the block the gate is skipped (reports a `warn`,
+  not a silent `ok`). Import prefixes match on a dotted-segment boundary, so a
+  wildcard import of the banned package is caught while a same-prefixed sibling
+  package (`…networkutils`) is not a false positive.
+
 ## 0.2.0
 
 Three additions from a CMP presentation-integrity audit — a new gate plus two

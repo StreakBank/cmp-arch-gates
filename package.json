@@ -1,6 +1,6 @@
 {
   "name": "cmp-arch-gates",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Deterministic architecture gates for KMP / Compose Multiplatform codebases: a layered-module-DAG + boundary/visibility linter, run in CI or locally. Project-agnostic CORE; per-project CONFIG in the consuming repo's .arch-gates/.",
   "type": "module",
   "bin": {

@@ -117,6 +117,25 @@
           "items": { "type": "string" }
         }
       }
+    },
+    "transportFreePresentation": {
+      "type": ["object", "null"],
+      "description": "Presentation-transport-isolation gate. Omit/null → the gate is skipped. Bans presentation modules from depending on any transportModules entry (any Gradle configuration) AND from importing a banned transport package in any source set (tests included).",
+      "additionalProperties": false,
+      "required": ["bannedImportPrefixes"],
+      "properties": {
+        "bannedImportPrefixes": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Import path prefixes banned in presentation-module source, e.g. [\"com.streakbank.core.network.\"]. Matched on a dotted-segment boundary (so it covers wildcard imports but not a same-prefixed sibling package). Required — a package prefix can't be derived from a module path.",
+          "items": { "type": "string" }
+        },
+        "presentationModules": {
+          "type": "array",
+          "description": "Gradle module notation patterns treated as presentation (`*` = any run of chars; anchored). Default: every module whose notation ends in \":feature\" (covers \":core:feature\").",
+          "items": { "type": "string" }
+        }
+      }
     }
   }
 }

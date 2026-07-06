@@ -57,6 +57,7 @@ without `--force`.
 | `data-api-purity` | a `*/data/api` source file imports a banned transport/serialization prefix | `dataApiBannedImports` |
 | `datasource-visibility` | a `*(Remote\|Local)DataSource` type in `*/data/impl` isn't `internal`/`private` | — (naming convention) |
 | `cross-owner-dataapi` | a `*/data/api` `api()`-re-exports another owner's `data:api` and it isn't allowlisted | `crossOwnerDataApiAllowlist` |
+| `transport-free-presentation` | a presentation module depends on a `transportModules` entry (any configuration), or a presentation-module source file imports a banned transport package | `transportFreePresentation` (skipped if absent) |
 | `stability-config` | a listed Compose-stability FQN resolves to no declaration, or a module applies the Compose compiler plugin directly without wiring the stability config | `stabilityConfig` (skipped if absent) |
 
 Layer is inferred from the Gradle-notation suffix; `build/`, `build-logic/`, VCS/IDE
@@ -88,6 +89,9 @@ caught even though it never appears in the applying module's build file.
       { "module": ":app:android", "reason": "app shell — no commonMain composables of its own" }
     ]
   },
+  "transportFreePresentation": {
+    "bannedImportPrefixes": ["com.streakbank.core.network."]
+  },
   "docsRef": "docs/ARCHITECTURE.md"
 }
 ```
@@ -96,7 +100,8 @@ All keys are optional. Omitted: `transportModules` → that gate is a no-op;
 `dataApiBannedImports` → the `io.ktor` / `kotlinx.serialization` default;
 `crossOwnerDataApiAllowlist` → zero tolerance (any cross-owner re-export fails);
 `stabilityConfig` → the `stability-config` gate is skipped (reports a `warn`, not a
-silent `ok`); `docsRef` → no pointer in failure output.
+silent `ok`); `transportFreePresentation` → the `transport-free-presentation` gate is
+skipped (same `warn`); `docsRef` → no pointer in failure output.
 
 ### `stabilityConfig` — the Compose-stability gate
 
@@ -121,6 +126,39 @@ makes both loud:
   intentionally don't wire the config (app shells with no `commonMain` composables,
   modules with zero composables). Everything else must wire
   `stabilityConfigurationFile`.
+
+### `transportFreePresentation` — the presentation-transport-isolation gate
+
+A presentation module (feature UI + its ViewModel) should consume errors — and any
+wire concern — as a *domain* type, never a transport type. Transport→domain
+translation belongs once at the data boundary (`data:impl`), behind the repository
+contract; a presentation module that reaches a transport module or imports a
+transport package re-introduces the very leak the boundary exists to prevent. The
+gate enforces two layers:
+
+- **Gradle** — no presentation module declares a `project(…)` dependency, in *any*
+  configuration (not just `api()`), on a module listed in `transportModules` (the
+  same list the `implementation-only-modules` gate uses). This is stricter than that
+  gate: presentation must not depend on transport *at all*.
+- **Source** — no `.kt` under a presentation module's `src/` — **every** source set,
+  `commonTest` / `androidUnitTest` / `iosMain` included (tests must build domain
+  errors too) — imports a banned transport package.
+
+Config:
+
+- **`bannedImportPrefixes`** (required within the block) — import path prefixes
+  banned in presentation-module source, e.g. `["com.streakbank.core.network."]`.
+  Matched on a *dotted-segment boundary*, so `com.streakbank.core.network.` (or
+  without the trailing dot) matches `import …network.Foo` and `import …network.*`,
+  but never a same-prefixed sibling package like `import …networkutils.Retry`.
+  Required because a package prefix can't be derived from a module path.
+- **`presentationModules`** (optional) — Gradle module notation patterns treated as
+  presentation, where `*` matches any run of characters (anchored), e.g.
+  `["*:feature", ":core:feature"]`. Defaults to every module whose notation ends in
+  `:feature` (which already covers a `:core:feature` module, since its notation *is*
+  `:core:feature`).
+
+Absent the whole block, the gate is skipped (reports a `warn`, not a silent `ok`).
 
 ## Adapting to a different module layout
 
