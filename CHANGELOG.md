@@ -3,6 +3,30 @@
 All notable changes to `cmp-arch-gates` are recorded here. Versioning is semver;
 the changelog is the load-bearing artifact (the CLI does not enforce semver).
 
+## 0.4.0
+
+One additive gate from a CMP screen-file-contract campaign (census + git
+archaeology across a production multi-module app). Generic; every project fact
+stays in the consumer's `.arch-gates/config.json`. Purely additive — existing
+consumers are unaffected until they opt in (semver-minor).
+
+### Added
+
+- **New gate `presentation-file-shape`** — the *Screen file contract. Screen files
+  (`*Screen.kt` by default) hold the entry+dispatch tier only: ≤ `maxScreenComposables`
+  (default 4) `@Composable` declarations AND ≤ `maxScreenLines` (default 400) lines;
+  any other composable-bearing presentation file is a section file and stays ≤
+  `maxSectionLines` (default 400) lines. Composable-free files and
+  `exemptFileSuffixes` (default `ViewModel.kt`) are skipped. Counting runs over
+  comment-and-string-blanked source (commented-out composables never count) and
+  covers both the annotation-on-own-line and inline `@Composable fun` forms. The
+  `allowlist` (`{file, reason}`) is a **burn-down ratchet**: an entry whose file no
+  longer violates (or was moved/deleted) fails as stale, so the list only shrinks.
+  Skipped (warn, never silent ok) when the `presentationFileShape` config block is
+  absent. Rationale observed in the extraction run: screen-file extraction is
+  event-driven, never size-driven — files accreted to 1,055/3,775 lines with no
+  mechanism to shed mass.
+
 ## 0.3.0
 
 One additive gate from a CMP presentation-integrity audit. Generic; every project

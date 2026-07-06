@@ -59,6 +59,7 @@ without `--force`.
 | `cross-owner-dataapi` | a `*/data/api` `api()`-re-exports another owner's `data:api` and it isn't allowlisted | `crossOwnerDataApiAllowlist` |
 | `transport-free-presentation` | a presentation module depends on a `transportModules` entry (any configuration), or a presentation-module source file imports a banned transport package | `transportFreePresentation` (skipped if absent) |
 | `stability-config` | a listed Compose-stability FQN resolves to no declaration, or a module applies the Compose compiler plugin directly without wiring the stability config | `stabilityConfig` (skipped if absent) |
+| `presentation-file-shape` | a `*Screen.kt` exceeds the composable/line ceilings (entry+dispatch tier only), any other composable-bearing presentation file exceeds the section-file line ceiling, or an allowlist entry has gone stale | `presentationFileShape` (skipped if absent) |
 
 Layer is inferred from the Gradle-notation suffix; `build/`, `build-logic/`, VCS/IDE
 caches, and `test-fixtures` are excluded; `datasource-visibility` also skips every
@@ -157,6 +158,39 @@ Config:
   `["*:feature", ":core:feature"]`. Defaults to every module whose notation ends in
   `:feature` (which already covers a `:core:feature` module, since its notation *is*
   `:core:feature`).
+
+Absent the whole block, the gate is skipped (reports a `warn`, not a silent `ok`).
+
+### `presentationFileShape` — the *Screen file contract gate
+
+In real codebases, extracting section composables out of a screen file is
+event-driven (it happens inside feature commits) and never size-driven — so screen
+files and extracted "views" files accrete without bound (observed: a 1,055-line
+Screen file with 16 composables; a 3,775-line one before anyone split it; an
+extracted views file that grew 600 → 932 lines). This gate makes the ceiling
+mechanical:
+
+- **Screen files** (basename ends in `screenFileSuffix`, default `Screen.kt`) hold
+  the entry + dispatch tier only: at most `maxScreenComposables` (default 4)
+  `@Composable` fun declarations AND at most `maxScreenLines` (default 400) lines.
+- **Every other scanned `.kt` declaring ≥ 1 composable** (section/views files) is at
+  most `maxSectionLines` (default 400) lines. Composable-free files (models, mappers)
+  are ignored, as are `exemptFileSuffixes` (default `["ViewModel.kt"]`).
+- Scanning covers `sourceSets` (default `["commonMain"]`) under every
+  `presentationModules` match (default `*:feature`; add app-shell modules like
+  `":app:compose"` explicitly when they carry screens).
+- **`allowlist`** entries (`{file, reason}`) are a burn-down ratchet: an entry whose
+  file no longer violates (or no longer exists) FAILS as stale, so the list only
+  ever shrinks.
+
+```jsonc
+"presentationFileShape": {
+  "presentationModules": ["*:feature", ":app:compose"],
+  "allowlist": [
+    { "file": "home/feature/src/commonMain/kotlin/com/x/HomeScreen.kt", "reason": "pre-contract; decomposition scheduled" }
+  ]
+}
+```
 
 Absent the whole block, the gate is skipped (reports a `warn`, not a silent `ok`).
 

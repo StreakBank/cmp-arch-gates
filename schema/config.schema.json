@@ -6,16 +6,23 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "$schema": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
     "transportModules": {
       "type": "array",
       "description": "Gradle module notations that must never be api()-exported (only implementation()). e.g. [\":core:network\"].",
-      "items": { "type": "string", "pattern": "^:" }
+      "items": {
+        "type": "string",
+        "pattern": "^:"
+      }
     },
     "dataApiBannedImports": {
       "type": "array",
       "description": "Import prefixes banned inside */data/api source. Default: [\"io.ktor\", \"kotlinx.serialization\"].",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "crossOwnerDataApiAllowlist": {
       "type": "array",
@@ -23,7 +30,10 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["owner", "dep"],
+        "required": [
+          "owner",
+          "dep"
+        ],
         "properties": {
           "owner": {
             "type": "string",
@@ -42,13 +52,18 @@
       }
     },
     "docsRef": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Optional project doc pointer appended to failure output."
     },
     "dataSourceTypeSuffixes": {
       "type": "array",
       "description": "Type-name suffixes that identify a data-source for the visibility gate. Default: [\"RemoteDataSource\", \"LocalDataSource\"].",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "dataApiDir": {
       "type": "string",
@@ -64,28 +79,54 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["layer"],
+        "required": [
+          "layer"
+        ],
         "properties": {
           "layer": {
             "type": "string",
-            "enum": ["core", "feature", "data-api", "data-impl", "domain", "fixtures", "other"]
+            "enum": [
+              "core",
+              "feature",
+              "data-api",
+              "data-impl",
+              "domain",
+              "fixtures",
+              "other"
+            ]
           },
-          "prefix": { "type": "string", "description": "Match when the notation starts with this, e.g. \":core:\"." },
-          "suffix": { "type": "string", "description": "Match when the notation ends with this, e.g. \":feature\"." },
-          "regex": { "type": "string", "description": "Match when the notation matches this RegExp." }
+          "prefix": {
+            "type": "string",
+            "description": "Match when the notation starts with this, e.g. \":core:\"."
+          },
+          "suffix": {
+            "type": "string",
+            "description": "Match when the notation ends with this, e.g. \":feature\"."
+          },
+          "regex": {
+            "type": "string",
+            "description": "Match when the notation matches this RegExp."
+          }
         }
       }
     },
     "conventionPluginDirs": {
       "type": "array",
       "description": "Included-build directories that hold precompiled convention plugins whose project() edges module-direction attributes to appliers. Default: [\"build-logic\", \"buildSrc\"].",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "stabilityConfig": {
-      "type": ["object", "null"],
-      "description": "Compose stability-config gate settings. Omit/null → the stability-config gate is skipped.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Compose stability-config gate settings. Omit/null \u2192 the stability-config gate is skipped.",
       "additionalProperties": false,
-      "required": ["file"],
+      "required": [
+        "file"
+      ],
       "properties": {
         "file": {
           "type": "string",
@@ -97,7 +138,9 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["module"],
+            "required": [
+              "module"
+            ],
             "properties": {
               "module": {
                 "type": "string",
@@ -106,7 +149,7 @@
               },
               "reason": {
                 "type": "string",
-                "description": "Why this module is exempt (e.g. \"app shell — no commonMain composables\")."
+                "description": "Why this module is exempt (e.g. \"app shell \u2014 no commonMain composables\")."
               }
             }
           }
@@ -114,26 +157,106 @@
         "composeCompilerMarkers": {
           "type": "array",
           "description": "Substrings identifying DIRECT application of the Compose compiler plugin in a module build file. Default: [\"org.jetbrains.kotlin.plugin.compose\", \"kotlin(\\\"plugin.compose\\\")\"]. Set to your catalog alias, e.g. [\"alias(libs.plugins.composeCompiler)\"].",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
     "transportFreePresentation": {
-      "type": ["object", "null"],
-      "description": "Presentation-transport-isolation gate. Omit/null → the gate is skipped. Bans presentation modules from depending on any transportModules entry (any Gradle configuration) AND from importing a banned transport package in any source set (tests included).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Presentation-transport-isolation gate. Omit/null \u2192 the gate is skipped. Bans presentation modules from depending on any transportModules entry (any Gradle configuration) AND from importing a banned transport package in any source set (tests included).",
       "additionalProperties": false,
-      "required": ["bannedImportPrefixes"],
+      "required": [
+        "bannedImportPrefixes"
+      ],
       "properties": {
         "bannedImportPrefixes": {
           "type": "array",
           "minItems": 1,
-          "description": "Import path prefixes banned in presentation-module source, e.g. [\"com.streakbank.core.network.\"]. Matched on a dotted-segment boundary (so it covers wildcard imports but not a same-prefixed sibling package). Required — a package prefix can't be derived from a module path.",
-          "items": { "type": "string" }
+          "description": "Import path prefixes banned in presentation-module source, e.g. [\"com.streakbank.core.network.\"]. Matched on a dotted-segment boundary (so it covers wildcard imports but not a same-prefixed sibling package). Required \u2014 a package prefix can't be derived from a module path.",
+          "items": {
+            "type": "string"
+          }
         },
         "presentationModules": {
           "type": "array",
           "description": "Gradle module notation patterns treated as presentation (`*` = any run of chars; anchored). Default: every module whose notation ends in \":feature\" (covers \":core:feature\").",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "presentationFileShape": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Presentation-file-shape gate (*Screen file contract). Omit/null \u2192 the gate is skipped. Screen files hold the entry+dispatch tier only (composable + line ceilings); any other presentation .kt declaring a composable stays one-section-sized. The allowlist is a burn-down ratchet: stale entries FAIL.",
+      "additionalProperties": false,
+      "properties": {
+        "presentationModules": {
+          "type": "array",
+          "description": "Gradle module notation patterns treated as presentation (`*` = any run of chars; anchored). Default: every module whose notation ends in \":feature\". Add app-shell modules explicitly (e.g. \":app:compose\") when their commonMain carries screens.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sourceSets": {
+          "type": "array",
+          "description": "Source sets scanned under each presentation module (default [\"commonMain\"]).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "screenFileSuffix": {
+          "type": "string",
+          "description": "Basename suffix identifying a Screen file (default \"Screen.kt\")."
+        },
+        "exemptFileSuffixes": {
+          "type": "array",
+          "description": "Basename suffixes skipped entirely (default [\"ViewModel.kt\"] \u2014 VM size is a separate concern).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxScreenComposables": {
+          "type": "integer",
+          "description": "Max @Composable fun declarations in a Screen file (default 4: route root + chrome dispatcher + body/loading dispatchers)."
+        },
+        "maxScreenLines": {
+          "type": "integer",
+          "description": "Max lines in a Screen file (default 400)."
+        },
+        "maxSectionLines": {
+          "type": "integer",
+          "description": "Max lines in any other composable-bearing presentation file (default 400)."
+        },
+        "allowlist": {
+          "type": "array",
+          "description": "Pre-contract violations riding a burn-down ratchet. An entry whose file no longer violates FAILS as stale so the list only shrinks.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "reason"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "Repo-relative path of the allowlisted file."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why this file may violate for now."
+              }
+            }
+          }
         }
       }
     }
