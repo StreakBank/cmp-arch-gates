@@ -52,3 +52,89 @@ test('skips the root aggregator build.gradle.kts', () => {
   assert.equal(gate.run(r).ok, true);
   cleanup(r);
 });
+
+// --- domain modules as an edge SOURCE (contribution 3) ----------------------
+
+test('flags domain → data:impl', () => {
+  const r = makeRepo({ [`auth/domain/${gk}`]: 'implementation(project(":auth:data:impl"))' });
+  const res = gate.run(r);
+  assert.equal(res.ok, false);
+  assert.match(res.violations[0], /:auth:domain → :auth:data:impl/);
+  assert.match(res.violations[0], /domain → data:impl/);
+  cleanup(r);
+});
+
+test('flags domain → feature', () => {
+  const r = makeRepo({ [`auth/domain/${gk}`]: 'implementation(project(":home:feature"))' });
+  const res = gate.run(r);
+  assert.equal(res.ok, false);
+  assert.match(res.violations[0], /:auth:domain → :home:feature/);
+  assert.match(res.violations[0], /domain → feature/);
+  cleanup(r);
+});
+
+test('allows domain → data:api / core / domain', () => {
+  const r = makeRepo({
+    [`auth/domain/${gk}`]:
+      'implementation(project(":auth:data:api")); implementation(project(":core:model")); implementation(project(":browse:domain"))',
+  });
+  assert.equal(gate.run(r).ok, true, JSON.stringify(gate.run(r).violations));
+  cleanup(r);
+});
+
+// --- convention-plugin-injected edges (contribution 2) ----------------------
+
+const cp = 'build-logic/src/main/kotlin';
+
+test('attributes a convention-plugin edge to the applying module (core → feature via plugin)', () => {
+  const r = makeRepo({
+    [`${cp}/x.badcore.gradle.kts`]: '"commonMainImplementation"(project(":home:feature"))',
+    [`core/appstate/${gk}`]: 'plugins {\n  id("x.badcore")\n}',
+  });
+  const res = gate.run(r);
+  assert.equal(res.ok, false);
+  assert.match(res.violations[0], /:core:appstate → :home:feature/);
+  assert.match(res.violations[0], /via convention plugin x\.badcore/);
+  assert.match(res.violations[0], /core → feature/);
+  cleanup(r);
+});
+
+test('a convention-injected feature → core edge is allowed (no false positive; mirrors real build-logic)', () => {
+  const r = makeRepo({
+    [`${cp}/x.feature.gradle.kts`]: '"commonMainImplementation"(project(":core:analytics"))',
+    [`home/feature/${gk}`]: 'plugins {\n  id("x.feature")\n}\nimplementation(project(":core:model"))',
+  });
+  assert.equal(gate.run(r).ok, true, JSON.stringify(gate.run(r).violations));
+  cleanup(r);
+});
+
+test('resolves convention-plugin application transitively (module → A → B injects a bad edge)', () => {
+  const r = makeRepo({
+    [`${cp}/x.a.gradle.kts`]: 'plugins {\n  id("x.b")\n}',
+    [`${cp}/x.b.gradle.kts`]: '"commonMainImplementation"(project(":home:feature"))',
+    [`core/appstate/${gk}`]: 'plugins {\n  id("x.a")\n}',
+  });
+  const res = gate.run(r);
+  assert.equal(res.ok, false);
+  assert.match(res.violations[0], /:core:appstate → :home:feature.*via convention plugin x\.b/);
+  cleanup(r);
+});
+
+test('convention-plugin ids applied via id() but not present in build-logic contribute nothing', () => {
+  const r = makeRepo({
+    [`home/feature/${gk}`]: 'plugins {\n  id("org.jetbrains.kotlin.plugin.compose")\n}',
+  });
+  assert.equal(gate.run(r).ok, true);
+  cleanup(r);
+});
+
+test('honors a custom conventionPluginDirs (buildSrc-style)', () => {
+  const r = makeRepo({
+    [`gradle/plugins/src/main/kotlin/x.badcore.gradle.kts`]: '"impl"(project(":home:feature"))',
+    [`core/appstate/${gk}`]: 'plugins {\n  id("x.badcore")\n}',
+  });
+  const res = gate.run(r, { conventionPluginDirs: ['gradle/plugins'] });
+  assert.equal(res.ok, false);
+  assert.match(res.violations[0], /via convention plugin x\.badcore/);
+  cleanup(r);
+});

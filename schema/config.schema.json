@@ -75,6 +75,48 @@
           "regex": { "type": "string", "description": "Match when the notation matches this RegExp." }
         }
       }
+    },
+    "conventionPluginDirs": {
+      "type": "array",
+      "description": "Included-build directories that hold precompiled convention plugins whose project() edges module-direction attributes to appliers. Default: [\"build-logic\", \"buildSrc\"].",
+      "items": { "type": "string" }
+    },
+    "stabilityConfig": {
+      "type": ["object", "null"],
+      "description": "Compose stability-config gate settings. Omit/null → the stability-config gate is skipped.",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Path (relative to repo root) of the Compose stability configuration file, e.g. \"app/compose/stability-config.txt\"."
+        },
+        "allowlist": {
+          "type": "array",
+          "description": "Modules that apply the Compose compiler plugin directly but intentionally do NOT wire the stability config (e.g. app shells with no commonMain composables).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["module"],
+            "properties": {
+              "module": {
+                "type": "string",
+                "description": "Gradle module notation exempt from the wiring check, e.g. \":app:android\".",
+                "pattern": "^:"
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why this module is exempt (e.g. \"app shell — no commonMain composables\")."
+              }
+            }
+          }
+        },
+        "composeCompilerMarkers": {
+          "type": "array",
+          "description": "Substrings identifying DIRECT application of the Compose compiler plugin in a module build file. Default: [\"org.jetbrains.kotlin.plugin.compose\", \"kotlin(\\\"plugin.compose\\\")\"]. Set to your catalog alias, e.g. [\"alias(libs.plugins.composeCompiler)\"].",
+          "items": { "type": "string" }
+        }
+      }
     }
   }
 }

@@ -52,15 +52,22 @@ without `--force`.
 
 | Gate | Fails when | Config |
 |------|-----------|--------|
-| `module-direction` | `core → feature/data/domain`, `data:api → data:impl`, or `feature → feature` edge exists | — (structural) |
+| `module-direction` | `core → feature/data/domain`, `data:api → data:impl`, `feature → feature`, or `domain → data:impl/feature` edge exists — whether declared literally OR injected by a convention plugin | `conventionPluginDirs` (opt.) |
 | `implementation-only-modules` | a configured module is `api()`-exported instead of `implementation()` | `transportModules` |
 | `data-api-purity` | a `*/data/api` source file imports a banned transport/serialization prefix | `dataApiBannedImports` |
 | `datasource-visibility` | a `*(Remote\|Local)DataSource` type in `*/data/impl` isn't `internal`/`private` | — (naming convention) |
 | `cross-owner-dataapi` | a `*/data/api` `api()`-re-exports another owner's `data:api` and it isn't allowlisted | `crossOwnerDataApiAllowlist` |
+| `stability-config` | a listed Compose-stability FQN resolves to no declaration, or a module applies the Compose compiler plugin directly without wiring the stability config | `stabilityConfig` (skipped if absent) |
 
 Layer is inferred from the Gradle-notation suffix; `build/`, `build-logic/`, VCS/IDE
 caches, and `test-fixtures` are excluded; `datasource-visibility` also skips every
 `*Test*` source set.
+
+`module-direction` reads edges from two places: a module's own `build.gradle.kts`
+**and** the precompiled convention plugins it applies (`build-logic` / `buildSrc`) —
+a convention plugin's `project(…)` deps are attributed (transitively) to every
+module applying its id, so a layering violation injected by a convention plugin is
+caught even though it never appears in the applying module's build file.
 
 ## Configure
 
@@ -74,6 +81,13 @@ caches, and `test-fixtures` are excluded; `datasource-visibility` also skips eve
   "crossOwnerDataApiAllowlist": [
     { "owner": "catalog/data/api", "dep": ":pricing:data:api", "reason": "documented carve-out" }
   ],
+  "stabilityConfig": {
+    "file": "app/compose/stability-config.txt",
+    "composeCompilerMarkers": ["alias(libs.plugins.composeCompiler)"],
+    "allowlist": [
+      { "module": ":app:android", "reason": "app shell — no commonMain composables of its own" }
+    ]
+  },
   "docsRef": "docs/ARCHITECTURE.md"
 }
 ```
@@ -81,7 +95,32 @@ caches, and `test-fixtures` are excluded; `datasource-visibility` also skips eve
 All keys are optional. Omitted: `transportModules` → that gate is a no-op;
 `dataApiBannedImports` → the `io.ktor` / `kotlinx.serialization` default;
 `crossOwnerDataApiAllowlist` → zero tolerance (any cross-owner re-export fails);
-`docsRef` → no pointer in failure output.
+`stabilityConfig` → the `stability-config` gate is skipped (reports a `warn`, not a
+silent `ok`); `docsRef` → no pointer in failure output.
+
+### `stabilityConfig` — the Compose-stability gate
+
+A Compose *stability configuration file* lists fully-qualified types the compiler
+should treat as stable, so strong-skipping applies to composables that take them.
+Two ways it silently lies — each disabling stability coverage with no build error:
+a listed FQN no longer resolves (a class was renamed / moved package), or a module
+applies the Compose compiler plugin directly but never wires the config. The gate
+makes both loud:
+
+- **`file`** (required) — path (relative to repo root) of the stability-config file.
+  Every non-comment line must resolve to a real Kotlin declaration under the source
+  roots (package-line + `class`/`interface`/`object` matching; nested classes and
+  `pkg.*` wildcards supported).
+- **`composeCompilerMarkers`** (optional) — substrings identifying *direct*
+  application of the Compose compiler plugin in a module build file. Default:
+  `["org.jetbrains.kotlin.plugin.compose", "kotlin(\"plugin.compose\")"]`. Repos that
+  apply it via a version-catalog alias set their own, e.g.
+  `["alias(libs.plugins.composeCompiler)"]`. Modules that inherit the plugin through
+  a convention plugin are not direct appliers and aren't checked.
+- **`allowlist`** (optional) — `{ module, reason }` entries for direct appliers that
+  intentionally don't wire the config (app shells with no `commonMain` composables,
+  modules with zero composables). Everything else must wire
+  `stabilityConfigurationFile`.
 
 ## Adapting to a different module layout
 
@@ -113,6 +152,9 @@ hardcoded in the core:
 - **`dataSourceTypeSuffixes`** — type-name suffixes the visibility gate treats as a
   data source (default `RemoteDataSource`/`LocalDataSource`).
 - **`dataApiDir`** / **`dataImplDir`** — the data-layer directory segments.
+- **`conventionPluginDirs`** — included-build directories `module-direction` scans
+  for precompiled convention plugins (default `["build-logic", "buildSrc"]`, the
+  Gradle conventions). Override for a differently-named included build.
 
 A config-independent gate that scans **zero** candidate files prints a `warn` (not a
 silent `ok`), so "not applicable to this layout" is always visibly distinct from
