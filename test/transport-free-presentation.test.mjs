@@ -164,3 +164,34 @@ test('ignores banned imports outside presentation modules', () => {
   assert.equal(gate.run(r, cfg).ok, true);
   cleanup(r);
 });
+
+// Decoupling: implementationOnlyModules entries protect against api() re-export
+// ONLY (the implementation-only-modules gate); they do NOT ban presentation
+// dependencies. A module can be never-api() while presentation legitimately
+// holds implementation() edges to it (e.g. a session module read by
+// signed-out UI). Only transportModules entries carry the presentation ban.
+test('implementationOnlyModules entries do not trigger the presentation ban', () => {
+  const decoupled = {
+    ...cfg,
+    transportModules: [':core:network'],
+    implementationOnlyModules: [':core:session'],
+  };
+  const r = makeRepo({
+    [`home/feature/${gk}`]: 'implementation(project(":core:session"))',
+  });
+  assert.equal(gate.run(r, decoupled).ok, true);
+  cleanup(r);
+});
+
+test('transportModules entries still ban presentation deps after the decoupling', () => {
+  const decoupled = {
+    ...cfg,
+    transportModules: [':core:network'],
+    implementationOnlyModules: [':core:session'],
+  };
+  const r = makeRepo({
+    [`home/feature/${gk}`]: 'implementation(project(":core:network"))',
+  });
+  assert.equal(gate.run(r, decoupled).ok, false);
+  cleanup(r);
+});

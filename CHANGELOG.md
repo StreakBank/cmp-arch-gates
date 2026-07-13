@@ -40,14 +40,17 @@ they opt in (semver-minor); each new gate is skipped (reports a `warn`, not a si
   `.claude/rules/*.md` in a sibling repo) and `excludePatterns` (tokens that look like a
   doc ref but aren't, e.g. a `Spacing.md` design-token accessor). The `allowlist`
   (`{ref, reason}`) is a burn-down ratchet for a specific known-broken ref.
-- **Generic config alias `implementationOnlyModules`** for the `implementation-only-modules`
+- **Generic config key `implementationOnlyModules`** for the `implementation-only-modules`
   gate. The gate's invariant is generic ("depend on these with `implementation()`, never
   `api()`"), but the only config key was `transportModules` — named for the common
   motivating case (a transport module leaking its surface). `implementationOnlyModules`
-  reads cleanly for a foundation module that isn't transport-shaped. **Both keys are
-  accepted and unioned; `transportModules` is kept for back-compat.** The union is also
-  what the `transport-free-presentation` Gradle layer reads (it shares the protected
-  list), so the two gates never diverge.
+  reads cleanly for a foundation module that isn't transport-shaped. **The
+  `implementation-only-modules` gate reads the union of both keys; `transportModules`
+  is kept for back-compat.** The `transport-free-presentation` Gradle layer deliberately
+  reads `transportModules` ONLY — its presentation-dependency ban is transport-specific
+  semantics, and a never-api() module may still legitimately carry presentation
+  `implementation()` edges (e.g. a session module read by signed-out UI). Listing a
+  module in `implementationOnlyModules` therefore never bans presentation deps.
 
 ## 0.4.0
 
