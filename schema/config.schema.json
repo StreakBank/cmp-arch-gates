@@ -11,7 +11,15 @@
     },
     "transportModules": {
       "type": "array",
-      "description": "Gradle module notations that must never be api()-exported (only implementation()). e.g. [\":core:network\"].",
+      "description": "Gradle module notations that must never be api()-exported (only implementation()). e.g. [\":core:network\"]. Generic alias: implementationOnlyModules (both are accepted and unioned).",
+      "items": {
+        "type": "string",
+        "pattern": "^:"
+      }
+    },
+    "implementationOnlyModules": {
+      "type": "array",
+      "description": "Generic alias for transportModules — modules that must be depended on with implementation(), never api(). Use this spelling for a foundation module that isn't transport-shaped. Both keys are accepted and unioned; transportModules stays for back-compat.",
       "items": {
         "type": "string",
         "pattern": "^:"
@@ -254,6 +262,147 @@
               "reason": {
                 "type": "string",
                 "description": "Why this file may violate for now."
+              }
+            }
+          }
+        }
+      }
+    },
+    "testPresence": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Test-presence gate. Omit/null → the gate is skipped. Every module matching modulePatterns must ship at least minFiles test source files (src/*Test*/**.kt). The allowlist is a burn-down ratchet: an entry whose module now ships tests FAILS as stale.",
+      "additionalProperties": false,
+      "required": [
+        "modulePatterns"
+      ],
+      "properties": {
+        "modulePatterns": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Gradle module notation globs whose modules must ship tests (`*` = any run of chars; anchored), e.g. [\":core:*\", \"*:feature\"]. Required — there is no safe default for which modules to enforce.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "minFiles": {
+          "type": "integer",
+          "description": "Minimum test source files a matched module must ship (default 1)."
+        },
+        "allowlist": {
+          "type": "array",
+          "description": "Modules temporarily exempt from the test requirement, on a burn-down ratchet (a stale entry FAILS).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "module",
+              "reason"
+            ],
+            "properties": {
+              "module": {
+                "type": "string",
+                "description": "Gradle module notation exempt for now, e.g. \":core:model\".",
+                "pattern": "^:"
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why this module may ship no tests for now."
+              }
+            }
+          }
+        }
+      }
+    },
+    "noCreatedAtStart": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "No-created-at-start gate. Omit/null → the gate is skipped. Fails any createdAtStart usage in Kotlin source (over comment-and-string-blanked text) outside the allowlist. The allowlist is a burn-down ratchet: an entry whose file no longer uses the token FAILS as stale.",
+      "additionalProperties": false,
+      "properties": {
+        "tokens": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Identifier tokens banned in Kotlin source (default [\"createdAtStart\"]). Each is matched as a whole identifier.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowlist": {
+          "type": "array",
+          "description": "Files where the token is permitted for now, on a burn-down ratchet (a stale entry FAILS).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "reason"
+            ],
+            "properties": {
+              "file": {
+                "type": "string",
+                "description": "Repo-relative path of the allowlisted file."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why the token is permitted here for now."
+              }
+            }
+          }
+        }
+      }
+    },
+    "staleDocRefs": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Stale-doc-refs gate. Omit/null → the gate is skipped. Fails comment-context references to *.md docs that resolve to no file in the repo (checked against the on-disk source tree, build output pruned). allowPatterns permit cross-repo doc names; excludePatterns suppress tokens that look like docs but aren't. The allowlist is a burn-down ratchet: an entry whose ref now resolves FAILS as stale.",
+      "additionalProperties": false,
+      "properties": {
+        "sourceExtensions": {
+          "type": "array",
+          "description": "File extensions scanned for comment-context doc refs (default [\".kt\"]).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowPatterns": {
+          "type": "array",
+          "description": "Regexes; a doc ref matching any is permanently allowed even if it doesn't resolve locally (cross-repo doc names, e.g. a \".claude/rules/*.md\" that lives in a sibling workspace repo).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludePatterns": {
+          "type": "array",
+          "description": "Regexes; a token matching any is NOT treated as a doc ref at all (false positives such as a design-token accessor \"Spacing.md\").",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowlist": {
+          "type": "array",
+          "description": "Specific known-broken refs tolerated for now, on a burn-down ratchet (a stale entry FAILS).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref",
+              "reason"
+            ],
+            "properties": {
+              "ref": {
+                "type": "string",
+                "description": "The exact missing-doc ref token to tolerate, e.g. \"docs/OLD.md\"."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why this broken ref is tolerated for now."
               }
             }
           }

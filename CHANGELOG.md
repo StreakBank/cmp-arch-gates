@@ -3,6 +3,52 @@
 All notable changes to `cmp-arch-gates` are recorded here. Versioning is semver;
 the changelog is the load-bearing artifact (the CLI does not enforce semver).
 
+## 0.5.0
+
+Three additive gates from a CMP core-module integrity campaign, plus a generic config
+alias. All generic; every project fact stays in the consumer's
+`.arch-gates/config.json`. Purely additive — existing consumers are unaffected until
+they opt in (semver-minor); each new gate is skipped (reports a `warn`, not a silent
+`ok`) until its config block is present.
+
+### Added
+
+- **New gate `test-presence`** — every module matching a configured notation glob
+  (`testPresence.modulePatterns`, e.g. `[":core:*"]`) must ship at least
+  `minFiles` (default 1) test source files — any `.kt` under `src/<sourceSet>/…` whose
+  source-set segment contains `Test` (commonTest / androidUnitTest / iosTest / …). A
+  module with zero tests is a silent coverage hole. `modulePatterns` is required within
+  the block (no safe default for which modules to enforce). The `allowlist`
+  (`{module, reason}`) is a burn-down ratchet: an entry whose module now ships tests, no
+  longer matches, or was removed FAILS as stale.
+- **New gate `no-created-at-start`** — bans `createdAtStart` usage in Kotlin source
+  outside an allowlist. A `createdAtStart = true` eager singleton (Koin) that nothing
+  resolves dies **silently** when the flag/wiring that motivated it is dropped — no
+  compile error, just a behavior that stops happening; explicit initializer registration
+  (a caller resolves it) is the visible alternative. The banned token is generic and
+  overridable (`noCreatedAtStart.tokens`, default `["createdAtStart"]`), matched as a
+  whole identifier over comment-and-string-blanked source. The `allowlist`
+  (`{file, reason}`) is a burn-down ratchet.
+- **New gate `stale-doc-refs`** — a comment that names a `*.md` doc must name one that
+  exists. Scans comment context (a line whose trimmed start is `//`, `*`, or `/*`;
+  inline trailing comments out of scope) in `sourceExtensions` (default `[".kt"]`) files
+  for `*.md` tokens and fails any that resolves to no file in the repo. Existence is
+  checked against the on-disk source tree (build output/VCS caches pruned) via a
+  filesystem walk — NOT a shell-out to `git ls-files` — keeping the core zero-dependency
+  and identical against a fixture tree and a real checkout. Two regex escape hatches:
+  `allowPatterns` (cross-repo doc names that legitimately don't resolve locally, e.g. a
+  `.claude/rules/*.md` in a sibling repo) and `excludePatterns` (tokens that look like a
+  doc ref but aren't, e.g. a `Spacing.md` design-token accessor). The `allowlist`
+  (`{ref, reason}`) is a burn-down ratchet for a specific known-broken ref.
+- **Generic config alias `implementationOnlyModules`** for the `implementation-only-modules`
+  gate. The gate's invariant is generic ("depend on these with `implementation()`, never
+  `api()`"), but the only config key was `transportModules` — named for the common
+  motivating case (a transport module leaking its surface). `implementationOnlyModules`
+  reads cleanly for a foundation module that isn't transport-shaped. **Both keys are
+  accepted and unioned; `transportModules` is kept for back-compat.** The union is also
+  what the `transport-free-presentation` Gradle layer reads (it shares the protected
+  list), so the two gates never diverge.
+
 ## 0.4.0
 
 One additive gate from a CMP screen-file-contract campaign (census + git

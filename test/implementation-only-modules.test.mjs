@@ -31,3 +31,22 @@ test('empty transportModules → no-op even with an api() export', () => {
   assert.equal(gate.run(r, { transportModules: [] }).ok, true);
   cleanup(r);
 });
+
+test('generic alias implementationOnlyModules is honored', () => {
+  const r = makeRepo({ [`core/events/${gk}`]: 'api(project(":core:foundation"))' });
+  const res = gate.run(r, { implementationOnlyModules: [':core:foundation'] });
+  assert.equal(res.ok, false);
+  assert.match(res.violations[0], /api-exports :core:foundation/);
+  cleanup(r);
+});
+
+test('transportModules and implementationOnlyModules are unioned', () => {
+  const r = makeRepo({
+    [`core/a/${gk}`]: 'api(project(":core:network"))',
+    [`core/b/${gk}`]: 'api(project(":core:foundation"))',
+  });
+  const res = gate.run(r, { transportModules: [':core:network'], implementationOnlyModules: [':core:foundation'] });
+  assert.equal(res.ok, false);
+  assert.equal(res.violations.length, 2);
+  cleanup(r);
+});
